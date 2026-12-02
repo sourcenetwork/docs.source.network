@@ -9,7 +9,7 @@ This guide shows you how to run Explain requests in DefraDB to understand query 
 
   To reproduce the example results from this page, your database needs the following setup. For `docID` values to match, start the database with the `--no-keyring` option.
 
-    ```graphql title="Database schema" test-setup-collection
+  ```graphql title="Database schema" test-setup-collection
   type Book {
     title: String!
     genre: String
@@ -333,6 +333,8 @@ query @explain(type: execute) {
 }
 ```
 
+### Metrics descriptions
+
 | Metric | Description |
 |--------|-------------|
 | `executionSuccess` | Whether the query executed successfully |
@@ -348,3 +350,51 @@ High `iterations` or `docFetches` values relative to `filterMatches` may indicat
 
 ## The effect of indexes on query plans
 
+Query plans of type `simple` and `execute` show whether (and which) [indexes](schema/indexes.md) are used to execute a query. Examining a query's plan is a good way of ensuring that indexes are providing the expected performance boost.
+
+For example, assuming an index is present on `Book.title`, the plan of a query filtering on that field shows that the index `Book_title_ASC` is used:
+
+```graphql
+query @explain(type: simple) {
+  Book(
+    filter: { title: { _eq: "1984" } }
+  ) {
+    title
+  }
+}
+```
+```json result
+{
+  "data": {
+    "explain": {
+      "operationNode": [
+        {
+          "selectTopNode": {
+            "selectNode": {
+              "docID": null,
+              "filter": null,
+              "scanNode": {
+                "collectionID": "bafyreidtmanygfdkfs6y56vt4ibztix6zwxrpek6qssnhmlvgd56vg7onm",
+                "collectionName": "Book",
+                "filter": {
+                  "title": {
+                    "_eq_": "1984"
+                  }
+                },
+                "indexFetches": 0,
+                "indexLimit": null,
+                // highlight-next-line
+                "indexName": "Book_title_ASC",
+                "indexOffset": 0,
+                "prefixes": [
+                  "/1"
+                ]
+              }
+            }
+          }
+        }
+      ]
+    }
+  }
+}
+```
