@@ -119,7 +119,7 @@ This guide shows you how to run Explain requests in DefraDB to understand query 
 
 With the `@explain(type: debug)` directive, the query is **not** executed, and the list of operators that the database would use to execute it is returned as output. Each operator is wrapped in an object, with the operator's name as sole output for each.
 
-Operators in the explain result are nested such that the outer-most operator is executed last, while the inner-most operator is the query's entrypoint. In the example below, `scanNode` is the first operation the database executes, whereas `selectTopNode` is the last one. The nesting reflects the order in which operators run.
+Operators in the explain result are nested such that the outer-most operator is executed last, while the inner-most operator is the query's entrypoint. In the example below, `scanNode` is the first operation the database executes, whereas `selectTopNode` is the last one. The nesting reflects the order in which operators are run.
 
 ```graphql title='Explain (type: debug) query with filter, order, limit clauses'
 query @explain(type: debug) {
@@ -350,7 +350,7 @@ High `iterations` or `docFetches` values relative to `filterMatches` may indicat
 
 ## The effect of indexes on query plans
 
-Query plans of type `simple` and `execute` show whether (and which) [indexes](schema/indexes.md) are used to execute a query. Examining a query's plan is a good way of ensuring that indexes are providing the expected performance boost.
+Query plans of type `simple` and `execute` show whether (and which) [indexes](schema/indexes.md) were used to execute a query. Examining a query's plan is a good way of ensuring that indexes are providing the expected performance boost.
 
 For example, assuming an index is present on `Book.title`, the plan of a query filtering on that field shows that the index `Book_title_ASC` is used:
 
