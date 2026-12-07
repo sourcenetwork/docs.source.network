@@ -378,10 +378,9 @@ query @explain(type: simple) {
                 "collectionName": "Book",
                 "filter": {
                   "title": {
-                    "_eq_": "1984"
+                    "_eq": "1984"
                   }
                 },
-                "indexFetches": 0,
                 "indexLimit": null,
                 // highlight-next-line
                 "indexName": "Book_title_ASC",
