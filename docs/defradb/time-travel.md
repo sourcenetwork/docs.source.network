@@ -3,8 +3,7 @@ title: Explore the history of documents (time traveling queries)
 ---
 
 DefraDB's data model is based on MerkleCRDTs: each document has a tree of all of its updates, similar to Git. Every update creates _commits_, forming a history of changes that leads to the document's current state.
-
-Because commits are linked with cryptographically secure identifiers, the structure of the chain guarantees data integrity by design. Some of the advantages are:
+Because commits are linked through their hashes (cryptographically secure identifiers), the structure of the chain guarantees data integrity by design. Some of the advantages are:
 
 1. **Backups** &ndash; You don't have to retain documents previous versions, as older versions of each document are always available.
 2. **Auditability** &ndash; You don't have to keep a log of changes for auditing purposes, as the history of each document provides such log. Each entry is [signed](security/signatures.md) by the identity responsible of the change.
@@ -26,6 +25,8 @@ Because commits are linked with cryptographically secure identifiers, the struct
 </details>
 
 ## Query for commits (`_commits` queries) {/* #_commits-queries*/ }
+
+The `_commits` queries allow you to explore the commit blocks that compose your stored documents.
 
 ### Syntax {/* #_commits-syntax*/}
 
@@ -323,14 +324,14 @@ query {
 Even if `genre` was updated in the second query, it has `height: 1` because it is the first block for the field. On the other hand, `title` and `plot` have `height: 1` because they were not changed in the second query, so there are no blocks on top of them. The top composite block has instead `height: 2`, because the current state was built over two operations.
 :::
 
-## Filter commits {/* #filter */}
+### Filter commits {/* #filter */}
 
 You can restrict the commits result to a subset of blocks via the `filter` argument to `_commits` queries.
 
 - [Single filter](#filter-single) &ndash; Restrict blocks to a specific field name (or composite/collection blocks).
 - [Composite filter](#filter-composite) &ndash; Restrict blocks to an `and`/`or` combination of fields.
 
-### Single filter {/* #filter-single */}
+#### Single filter {/* #filter-single */}
 
 ```text title="Syntax"
 filter: {
@@ -395,7 +396,7 @@ query {
 }
 ```
 
-### Composite filter {/* #filter-composite */}
+#### Composite filter {/* #filter-composite */}
 
 ```text title="Syntax"
 filter: {
@@ -452,7 +453,7 @@ query {
 
 ## Get document or field at specific commit {/* #query-by-cid */}
 
-To retrieve a document as it was in a previous state, get the `cid` of the composite block referencing that state, and use it to query the document type.
+To retrieve a document as it was in a previous state, get the `cid` of the **composite block** referencing that state, and use it to query the document type.
 
 ```graphql title='Get document in the state it was at the given (composite) commit ID' test-skip
 query {
@@ -480,7 +481,7 @@ Querying a document by its `cid` returns that single document's historical state
 :::
 
 :::note
-You can also use the `cid` of a field block, but information about other fields won't be shown. For example, querying `Book` with a `cid` relating to an update for `title` shows the field `plot` has value `null`.
+You can also use the `cid` of a **field block**, but information about other fields won't be shown. For example, querying `Book` with a `cid` relating to an update for `title` shows the field `plot` has value `null`.
 
 ```graphql title='Query with a field cid does not know about other fields' test-skip
 query {
@@ -562,5 +563,5 @@ query {
 
 ## Performance remarks {/* #performance */}
 
-- The latest version of each document is cached, so the database never has to read through the history chain to build the present version of the data. The performance for retrieval of a document's latest state is independent of the size of its history.
+- **The latest version of each document is cached**, so the database never has to read through the history chain to build the present version of the data. The performance for retrieval of a document's latest state is independent of the size of its history.
 - When a document's historical state is requested, the database follows the commit chain backwards until its root and then replays forward all the changes until the requested `cid` to re-build the document's requested state. The complexity of retrieving an historical state is thus proportional to the depth of the document's history.
