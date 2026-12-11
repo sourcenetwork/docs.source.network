@@ -163,7 +163,7 @@ A query not satisfying all such conditions will result in a full collection scan
     "warnings": [
       {
         "code": "VECTOR_INDEX_UNUSED",
-        "message": "similarity query on field 'about_v' did not use the vector index and read the whole collection",
+        "message": "similarity query on field 'about_v' did not use the vector index",
         "detail": {
           "field": "about_v",
           "reason": "notOrderedBySimilarityDesc"
