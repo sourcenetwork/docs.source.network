@@ -208,7 +208,7 @@ Each commit is uniquely identified by its `cid` (_Content ID_) field. The `delta
 
 ### Commits on document update {/* #_commits-doc-update */}
 
-When a document is updated or deleted, its commit block are not altered. Written commits remain unchanged (unless the document is [truncated](dql/mutation-delete.md#truncate), in which case all corresponding blocks are removed) and _more commits_ are appended to the old ones, creating a history of changes that leads to the present moment. These commit blocks create a _Directed Acyclic Graph (DAG)_.
+When a document is updated, its commit block are not altered. Written commits remain unchanged and _more commits_ are appended to the old ones, creating a history of changes that leads to the present moment. These commit blocks create a _Directed Acyclic Graph (DAG)_.
 
 Update the previous document, adding a value for the field `genre`, to see what blocks are appended to the history when the document is altered.
 
@@ -323,6 +323,62 @@ query {
 
 Even if `genre` was updated in the second query, it has `height: 1` because it is the first block for the field. On the other hand, `title` and `plot` have `height: 1` because they were not changed in the second query, so there are no blocks on top of them. The top composite block has instead `height: 2`, because the current state was built over two operations.
 :::
+
+### Commits on document delete {/* #_commits-doc-delete */}
+
+When a document is deleted, its commit block are not altered. Written commits remain unchanged (unless the document is [truncated](dql/mutation-delete.md#truncate), in which case all corresponding blocks are removed) and _more commits_ are appended to the old ones. A composite commit with `status: "DELETED"` marks the document as deleted.
+
+```graphql title='Delete the Book "1984"'
+mutation {
+  delete_Book(
+    docID: "bae-8a8a0eca-7fe4-5ea4-964e-bbf708253d96"
+  ) { _docID _deleted title }
+}
+```
+```json result
+{
+  "data": {
+    "update_Book": [
+      {
+        "_deleted_": true,
+        "_docID": "bae-8a8a0eca-7fe4-5ea4-964e-bbf708253d96",
+        "title": "1984"
+      }
+    ]
+  }
+}
+```
+
+```graphql title='Inspect commits for deleted document'
+query {
+  _commits(
+    docID: "bae-8a8a0eca-7fe4-5ea4-964e-bbf708253d96",
+    filter: { fieldName: { _eq: "_C" } },
+    depth: 1
+  ) {
+    fieldName
+    height
+    links {
+      fieldName
+    }
+    status
+  }
+}
+```
+```json result
+{
+  "data": {
+    "_commits": [
+      {
+        "fieldName": "_C",
+        "height": 3,
+        "links": [],
+        "status": "DELETED"
+      }
+    ]
+  }
+}
+```
 
 ### Filter commits {/* #filter */}
 
