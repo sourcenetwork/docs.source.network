@@ -326,9 +326,7 @@ Even if `genre` was updated in the second query, it has `height: 1` because it i
 
 ### Commits on document delete {/* #_commits-doc-delete */}
 
-When a document is deleted, its commit block are not altered. Written commits remain unchanged (unless the document is [truncated](dql/mutation-delete.md#truncate), in which case all corresponding blocks are removed) and _more commits_ are appended to the old ones.
-
-Delete the previous document to see what blocks are appended to the history in such case.
+When a document is deleted, its commit block are not altered. Written commits remain unchanged (unless the document is [truncated](dql/mutation-delete.md#truncate), in which case all corresponding blocks are removed) and _more commits_ are appended to the old ones. A composite commit with `status: "DELETED"` marks the document as deleted.
 
 ```graphql title='Delete the Book "1984"'
 mutation {
@@ -362,8 +360,8 @@ query {
     height
     links {
       fieldName
-      delta
     }
+    status
   }
 }
 ```
@@ -374,7 +372,8 @@ query {
       {
         "fieldName": "_C",
         "height": 3,
-        "links": []
+        "links": [],
+        "status": "DELETED"
       }
     ]
   }
