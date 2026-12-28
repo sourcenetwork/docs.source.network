@@ -3,7 +3,7 @@ title: Signatures
 ---
 
 Signatures allow you to track _who_ did _what_, for every document.
-In the cruel life out there, anybody can trip you up and deny it was them, or alter the content of your files and blame your dog. In DefraDB, each change is not only logged as a [commit block](time-travel.md), but also signed with the [actor's identity](security/identity.md) responsible of the database mutation.
+In the cruel life out there, anybody can alter the content of your files and blame your dog. In DefraDB, each change is not only logged as a [commit block](time-travel.md), but also signed with the [actor's identity](security/identity.md) responsible of the database mutation.
 
 ## Signature object {/* #signature-obj */}
 
@@ -45,7 +45,9 @@ If a block's signature is correctly verified, you have a cryptographic guarantee
     ```
   </TabItem>
   <TabItem value="http" label="HTTP API">
-    You can verify that the signature is valid for a block by submitting a `GET` request to the HTTP endpoint [`/block/verify-signature`](/defradb/references/http/api/verify-block/), providing `public-key` and `cid` as parameters. The request doesn't need to be authenticated. Successful verification yields no output.
+    You can verify that the signature is valid for a block by submitting a `GET` request to the HTTP endpoint [`/block/verify-signature`](/defradb/references/http/api/verify-block/), providing `public-key` and `cid` as parameters.
+    
+    The request doesn't need to be authenticated. Successful verification yields no output.
 
     ```http
     GET http://localhost:9181/block/verify-signature?public-key=<public-key>&cid=<cid> HTTP/2
