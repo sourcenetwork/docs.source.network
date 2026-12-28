@@ -5,6 +5,7 @@ import MDXComponents from '@theme-original/MDXComponents';
 import Tabs from '@theme/Tabs';
 import TabItem from '@theme/TabItem';
 import UmamiEvent from '@site/src/components/UmamiEvent';
+import Figure from '@site/src/components/Figure';
 import type { ComponentProps } from 'react';
 
 // Infima ships `table { display: block; overflow: auto }`, which gives tables
@@ -23,6 +24,7 @@ export default {
   // Reusing and expanding the default mapping
   ...MDXComponents,
   table: MDXTable,
+  Figure,
   UmamiEvent,
   Tabs,
   TabItem
