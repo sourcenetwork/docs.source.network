@@ -5,7 +5,7 @@ description: Identity keys are hex-encoded and identify actors. The keys authent
 
 Identities keys are the digital IDs that identify _actors_. You can think of actors identity keys as users authentication credentials. But hey, DefraDB is a discrimination-free database &ndash; who says that _users_ are the only entities acting on the database? Whales act too.
 
-In DefraDB, identity keys are hex-encoded, of type either `secp256k1` or `ed25519`. The keys [authenticate](authentication.md) all CLI/HTTP requests when [Document Access Control](document-access-control.md) or Node Access Control is enabled.
+In DefraDB, identity keys are hex-encoded; supported types are: `secp256k1`, `ed25519`, `mldsa65`, and `secp256r1`. The keys [authenticate](authentication.md) all CLI/HTTP requests when [Document Access Control](document-access-control.md) or Node Access Control is enabled.
 
 ## Generate identities {/* #generate-identity */}
 
