@@ -8,6 +8,10 @@ Because commits are linked through their hashes (cryptographically secure identi
 1. **Backups** &ndash; You don't have to retain documents previous versions, as older versions of each document are always available.
 2. **Auditability** &ndash; You don't have to keep a log of changes for auditing purposes, as the history of each document provides such log. Each entry is [signed](security/signatures.md) by the identity responsible of the change.
 
+:::important
+Fields marked as [`@dagless`](schema/collections.md#dagless) don't store any history.
+:::
+
 ![Commit blocks](media/commit-blocks/commit-blocks.png)
 
 <details>

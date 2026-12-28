@@ -177,7 +177,21 @@ type Person {
 }
 ```
 
-## Collection operations
+### Fields without history (`@dagless`) {/* #dagless */}
+
+By default, each change to a document in a collection is permanently logged, so that you can [travel back in time](time-travel.md) and access a document as it was at any point prior to the current state. The flip side is that a document's storage grows with each update.
+
+To create a field that doesn't store history, use the `@dagless` directive:
+
+```graphql title="Avoid saving history for field plot" test-setup-collection
+type Book {
+  title: String
+  // highlight-next-line
+  plot: String @dagless
+}
+```
+
+## Collection operations {/* #coll-operations */}
 
 ### Create collections {/* #create */}
 
