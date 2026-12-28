@@ -349,6 +349,58 @@ query @explain(type: execute) {
 High `iterations` or `docFetches` values relative to `filterMatches` may indicate inefficient filtering or missing indexes.
 :::
 
+## Query execution prediction (`@explain(type: predict)`) {/* #explain-predict */}
+
+With the `@explain(type: predict)` directive, the query is planned and its runtime metrics predicted. The query is not run, but you can get an idea of what it would take to run it.
+
+```graphql title='Explain (predict) query with filter over Book plot'
+query @explain(type: execute) {
+  Book(
+    filter: { plot: { _like: "%love%" } }
+  ) {
+    title
+  }
+}
+```
+```json result
+{
+  "data": {
+    "explain": {
+      "operationNode": [
+        {
+          "selectTopNode": {
+            "selectNode": {
+              "docID": null,
+              "filter": null,
+              "scanNode": {
+                "collectionID": "bafyreidtmanygfdkfs6y56vt4ibztix6zwxrpek6qssnhmlvgd56vg7onm",
+                "collectionName": "Book",
+                "filter": {
+                  "plot": {
+                    "_like": "%love%"
+                  }
+                },
+                "prefixes": [
+                  "/11"
+                ]
+              }
+            }
+          }
+        }
+      ],
+      "prediction": {
+        "bounded": false,
+        "docFetches": 7,
+        "fieldFetches": 45,
+        "indexFetches": 0,
+        "indexes": [],
+        "rowsScanned": 45
+      }
+    }
+  }
+}
+```
+
 ## The effect of indexes on query plans
 
 Query plans of type `simple` and `execute` show whether (and which) [indexes](schema/indexes.md) were used to execute a query. Examining a query's plan is a good way of ensuring that indexes are providing the expected performance boost.
