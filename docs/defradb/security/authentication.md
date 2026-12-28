@@ -6,7 +6,7 @@ description: How to authenticate CLI and HTTP requests (JWT tokens) when Documen
 Nobody should mess around with your private jewelry. When [Document Access Control](document-access-control.md) or [Node Access Control](node-access-control.md) is enabled on an instance, all requests acting on restricted resources must be authenticated with an [identity's private key](identity.md). The authentication looks different depending on the tool originating the request.
 
 :::note
-The examples on this page use `secp256k1` keys, but the flow is similar for `ed25519` keys.
+The examples on this page use `secp256k1` keys, but the flow is similar for other key types.
 :::
 
 ## CLI commands {/* #cli */}
@@ -53,7 +53,14 @@ HTTP requests carrying an invalid JWT token result in a `403 Forbidden` HTTP sta
 }
 ```
 
-Valid values for `alg` are: `HS256K`, `EdDSA`. The algorithm must match the [identity](identity.md) key type. Most tools implicitly craft the header object for you basing on the signing algorithm.
+Valid values for `alg` are: 
+
+- `HS256K` for `secp256k1` keys
+- `EdDSA` for `ed25519` keys
+- `ES256` for `secp256r1` keys
+- `MLDSA65` for `mldsa65`
+
+The algorithm must match the [identity](identity.md) key type. Most tools implicitly craft the header object for you basing on the signing algorithm.
 
 ### Payload {/* #jwt-payload */}
 
