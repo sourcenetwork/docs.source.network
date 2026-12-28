@@ -8,6 +8,16 @@ Because commits are linked through their hashes (cryptographically secure identi
 1. **Backups** &ndash; You don't have to retain documents previous versions, as older versions of each document are always available.
 2. **Auditability** &ndash; You don't have to keep a log of changes for auditing purposes, as the history of each document provides such log. Each entry is [signed](security/signatures.md) by the identity responsible of the change.
 
+## Block types
+
+There are three types of blocks:
+
+1. Field blocks &ndash; Record changes to individual collection fields
+2. Composite blocks &ndash; Group together changes belonging to the same operation
+3. Collection blocks &ndash; Record changes to a collection
+
+The picture below exemplifies the commit blocks and history for one document.
+
 ![Commit blocks](media/commit-blocks/commit-blocks.png)
 
 <details>
@@ -70,6 +80,7 @@ The `_commits` queries allow you to explore the commit blocks that compose your 
       height: Int
       links(docID, cid, filter, groupBy, order): [Commit]
       signature: Signature
+      status: CommitStatus
     }
     ```
 
@@ -77,11 +88,12 @@ The `_commits` queries allow you to explore the commit blocks that compose your 
     - `collectionVersionId` &ndash; ID of the [collection](schema/collections.md) version that the commit targeted. Determines the state of the data model when the change was committed.
     - `docID` &ndash; ID of document involved in the commits.
     - `delta` &ndash; The content of the commit, as a base64-encoded CBOR value.
-    - `fieldName` &ndash; Name of the field that this commit relates to. The value is `"_C"` for composite blocks and `null` for collection blocks.
+    - `fieldName` &ndash; Name of the field that this commit relates to. The value is `"_C"` for composite blocks, `null` for collection blocks, and a string with the collection field name otherwise.
     - `heads` &ndash; Parent commits in the tree that build the history of this piece of data. Linked blocks are at different depths, and of the same type.
     - `height` &ndash; Location of the commit in the tree (counting from the root commit). All commits from _add_ operations have a height of `1`;  subsequent _updates_ increment the counter by one for new commits.
     - `links` &ndash; Child commits in the tree that contribute to the composition of this commit. Linked blocks are at the same depth, and of different types. Composite commits link to the field commits for the fields that the mutation altered; collection commits link to composite commits.
     - `signature` &ndash; Commit's signature. Used to verify the commit's integrity. See [Security -> Signatures](security/signatures.md).
+    - `status` &ndash; Commit status. For composite blocks, it's `ACTIVE` for create/update blocks and `DELETED` for deletion blocks. For other blocks, it's `null`.
   </TabItem>
 </Tabs>
 
@@ -134,6 +146,7 @@ query {
       type
       value
     }
+    status
   }
 }
 ```
@@ -162,7 +175,8 @@ Each commit is uniquely identified by its `cid` (_Content ID_) field. The `delta
           "identity": "023531430d1053f4eeab4bf520522186698d7e16d53cf0e80df35a158c7a74261e",
           "type": "ES256K",
           "value": "MEUCIQDd0qjbTLAWH2egv3qMKE7afW8O/Ki1Wgum2bwBP/ziHAIgBBtDcYgqdBCUs1P+pV2ZYr/awSd10FkXiGCPKCDk944="
-        }
+        },
+        "status": null
       },
       {
         "cid": "bafyreifeswomzh7doh34t6pcukrktrf4vimazuf32uywrststovczq45ua",
@@ -176,7 +190,8 @@ Each commit is uniquely identified by its `cid` (_Content ID_) field. The `delta
           "identity": "023531430d1053f4eeab4bf520522186698d7e16d53cf0e80df35a158c7a74261e",
           "type": "ES256K",
           "value": "MEUCIQD+lDOW0s823sHqR0BSOTXirlQNAqgsE1nHf2EIgNaLdAIgQ/K+kUExpeu8B9He1Mt2mS4dJB8Qu+Ux07/Xg9Ce6CE="
-        }
+        },
+        "status": null
       },
       {
         "cid": "bafyreidgr7rwyheskxqrmm6lwfacgc7vbiukenv2ppah562avd25rljkcu",
@@ -199,7 +214,8 @@ Each commit is uniquely identified by its `cid` (_Content ID_) field. The `delta
           "identity": "023531430d1053f4eeab4bf520522186698d7e16d53cf0e80df35a158c7a74261e",
           "type": "ES256K",
           "value": "MEQCIF+kaBWv+EBm4148UXrAmDICrMqBOe0fsaVedfG4ugZBAiA8VenGRQdlp8oGqr+0pZ90VhgDgRwG5mnNY0KRc237LA=="
-        }
+        },
+        "status": "ACTIVE"
       }
     ]
   }
@@ -253,7 +269,7 @@ query {
     }
     heads {
       fieldName
-    }
+    status
   }
 }
 ```
@@ -276,7 +292,8 @@ query {
             // highlight-next-line
             "fieldName": "genre"
           }
-        ]
+        ],
+        "status": "ACTIVE"
       }
     ]
   }
@@ -340,7 +357,7 @@ mutation {
   "data": {
     "update_Book": [
       {
-        "_deleted_": true,
+        "_deleted": true,
         "_docID": "bae-8a8a0eca-7fe4-5ea4-964e-bbf708253d96",
         "title": "1984"
       }
