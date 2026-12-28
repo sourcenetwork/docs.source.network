@@ -104,6 +104,24 @@ Transactions allow you to group together a number of database operations that mu
     ```
 
     A failed transaction exits with code `3` for aborted and `4` for indeterminate, depending on whether the node can determine if the transaction didn't write or might have been committed. Exit code `1` is for unspecified server error, and `2` is a Rust CLI usage error.
+
+    The GraphQL response contains more information about the error in the `extensions` field:
+    ```json title="Example error"
+    {
+      "data": null,
+      "errors": [
+        {
+          "message": "parse error: Cannot query field \"add_Person\" on type \"Mutation\".",
+          // highlight-start
+          "extensions": {
+            "code": "UNKNOWN_MUTATION_COLLECTION",
+            "outcome": "aborted"
+          }
+          // highlight-end
+        }
+      ]
+    }
+    ```
   </TabItem>
   <TabItem value="http" label="HTTP API">
     Commit a transaction by submitting a `POST` request to the HTTP endpoint [`/tx/:id`](/defradb/references/http/api/new-transaction/), providing the ID of an open transaction as value for `:id`. All changes get written into memory.
