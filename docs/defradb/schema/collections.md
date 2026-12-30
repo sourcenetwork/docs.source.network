@@ -177,7 +177,23 @@ type Person {
 }
 ```
 
-## Collection operations
+### Immutable fields {/* #immutable */}
+
+By default, each change to a document is permanently logged, so that you can [travel back in time](time-travel.md) and access a document as it was at any point prior to the current state. The flip side is that a document's storage grows with each update.
+
+If you know that a field will hold a static value, mark it as `@immutable` to reduce its storage:
+
+```graphql test-setup-collection
+type Book {
+  # highlight-next-line
+  title: String @immutable
+  plot: String
+}
+```
+
+All immutable fields are bundled into a single block when the document is created, and any further update to their value is rejected.
+
+## Collection operations {/* #collection-operations */}
 
 ### Create collections {/* #create */}
 
