@@ -185,7 +185,7 @@ If you know that a field will hold a static value, mark it as `@immutable` to re
 
 ```graphql test-setup-collection
 type Book {
-  // highlight-next-line
+  # highlight-next-line
   title: String @immutable
   plot: String
 }
@@ -193,7 +193,7 @@ type Book {
 
 All immutable fields are bundled into a single block when the document is created, and any further update to their value is rejected.
 
-## Collection operations {/* #coll-operations */}
+## Collection operations {/* #collection-operations */}
 
 ### Create collections {/* #create */}
 
