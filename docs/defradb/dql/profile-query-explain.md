@@ -118,7 +118,7 @@ A query's plan shows you the operations that the database performs (or _would_ p
 
 ## Bare operators list (`@explain(type: debug)`) {/* #explain-debug */}
 
-With the `@explain(type: debug)` directive, the query is **not** executed, and the list of operators that the database would use to execute it is returned as. The operators are returned as nested objects, with each operator name as key of each object.
+With the `@explain(type: debug)` directive, the query is **not** executed, and the list of operators that the database would use to execute it is returned. The operators are returned as nested objects, with each operator name as key of each object.
 
 Operators in the explain result are nested such that the outer-most operator is executed last, while the inner-most operator is the query's entrypoint. In the example below, `scanNode` is the first operation the database executes, whereas `selectTopNode` is the last one. The nesting reflects the order in which operators are run.
 
@@ -348,6 +348,58 @@ query @explain(type: execute) {
 :::tip
 High `iterations` or `docFetches` values relative to `filterMatches` may indicate inefficient filtering or missing indexes.
 :::
+
+## Query execution prediction (`@explain(type: predict)`) {/* #explain-predict */}
+
+With the `@explain(type: predict)` directive, the query is planned and its runtime metrics predicted. The query is not run, but you can get an idea of what it would take to run it.
+
+```graphql title='Explain (predict) query with filter over Book plot'
+query @explain(type: predict) {
+  Book(
+    filter: { plot: { _like: "%love%" } }
+  ) {
+    title
+  }
+}
+```
+```json result
+{
+  "data": {
+    "explain": {
+      "operationNode": [
+        {
+          "selectTopNode": {
+            "selectNode": {
+              "docID": null,
+              "filter": null,
+              "scanNode": {
+                "collectionID": "bafyreidtmanygfdkfs6y56vt4ibztix6zwxrpek6qssnhmlvgd56vg7onm",
+                "collectionName": "Book",
+                "filter": {
+                  "plot": {
+                    "_like": "%love%"
+                  }
+                },
+                "prefixes": [
+                  "/1"
+                ]
+              }
+            }
+          }
+        }
+      ],
+      "prediction": {
+        "bounded": false,
+        "docFetches": 7,
+        "fieldFetches": 45,
+        "indexFetches": 0,
+        "indexes": [],
+        "rowsScanned": 45
+      }
+    }
+  }
+}
+```
 
 ## The effect of indexes on query plans
 
