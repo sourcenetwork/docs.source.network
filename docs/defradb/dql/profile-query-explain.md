@@ -354,7 +354,7 @@ High `iterations` or `docFetches` values relative to `filterMatches` may indicat
 With the `@explain(type: predict)` directive, the query is planned and its runtime metrics predicted. The query is not run, but you can get an idea of what it would take to run it.
 
 ```graphql title='Explain (predict) query with filter over Book plot'
-query @explain(type: execute) {
+query @explain(type: predict) {
   Book(
     filter: { plot: { _like: "%love%" } }
   ) {
@@ -381,7 +381,7 @@ query @explain(type: execute) {
                   }
                 },
                 "prefixes": [
-                  "/11"
+                  "/1"
                 ]
               }
             }
