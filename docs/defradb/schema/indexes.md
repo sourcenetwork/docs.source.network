@@ -7,7 +7,7 @@ toc_max_heading_level: 4
 Indexes allow queries to quickly locate data without having to look through each document in a collection.
 
 By default, every collection has an index on the `_docID` property and on `@primary` [relationship fields](schema/collections.md#relationships).
-The `@index` directive allows you to set up further indexes on selected properties when creating a collection.
+The `@index` directive allows you to set up further indexes on selected properties, either when creating a collection or on a collection that already exists.
 
 DefraDB supports two types of indexes:
 - [Ordered indexes](#ordered-indexes) &ndash; Faster search for one or more document fields.
@@ -106,7 +106,7 @@ An index on a specific field speeds up lookup queries involving that field.
         {
           "Name": "title"
         }
-      ],
+      ]
     }
     ```
   </TabItem>
@@ -217,7 +217,7 @@ Although there is a partial benefit to queries filtering only on `genre`, there 
         {
           "Name": "author"
         }
-      ],
+      ]
     }
     ```
   </TabItem>
@@ -245,34 +245,157 @@ Scalar types (ex. integers) are normalized to DefraDB types (ex. int64).
 
 Vector indexes speed up [similarity queries](/dql/similarity.md). You can create vector indexes on fields of type `[Float32!]`. Pairing a vector index with [the `@embedding` directive](embeddings.md) is possible but not required: the index works even if you manually manage the generation of embeddings.
 
-### Syntax {/* #vector-syntax */}
+### Algorithms {/* #vector-algorithms */}
 
-```graphql title="Syntax &ndash; Vector @index directive" test-skip
-@index(vector: {
-  name: String,
-  dimensions: Int!,
-  alg: Enum,
-  maintenance: Enum,
-  hnsw: {
+DefraDB supports several algorithms for approximate nearest neighbor search: Hierarchical Navigable Small World (HNSW), Inverted File Index (IVF), Inverted File Index with Product Quantization (IVFPQ), Satellite System Graph (SSG), and DiskANN. Their configuration settings and defaults are listed below.
+
+<Tabs groupId="vector-index-algorithms">
+  <TabItem value="DiskANN" label="DiskANN">
+  ```
+    R: Int,
+    lBuild: Int,
+    lSearch: Int,
+    alphaPercent: Int,
+    m: Int,
+    sampleBytes: Int
+  ```
+  - `R` &ndash; Maximum out-degree of a node. Default: 64.
+  - `lBuild` &ndash; Candidate-list size while inserting. Default: 100.
+  - `lSearch` &ndash; Candidate-list size while searching. Default: 100.
+  - `alphaPercent` &ndash; Pruning slack in hundredths; must be at least 100. Default: 120.
+  - `m` &ndash; Subquantizers (and therefore bytes) per code. `0` derives it from the vector width. Default: 0.
+  - `sampleBytes` &ndash; Cap on the resident training sample. Default: 2^27.
+
+  :::note
+  DiskANN supports only the cosine metric.
+  :::
+  </TabItem>
+  <TabItem value="HNSW" label="HNSW" default>
+  ```
     metric: Enum,
     M: Int,
     efConstruction: Int,
     efSearch: Int
-  }
-})
-```
-- `name` &ndash; Index name.  
-Default: concatenation of _collection name, field name_.
-- `dimensions` &ndash; Number of vector entries.
-- `alg` &ndash; Algorithm backing the vector index.  
-Possible values: `hnsw` (default).
-- `maintenance` &ndash; When to apply index changes: `SYNC` (default) applies changes during the documents write transaction; `DEFERRED` records changes in a pending list and delegates the index writing to a later background operation (index searches write the pending list, so committed writes are searchable right away).
-- `hnsw` &ndash; Configuration map if `alg` is `hnsw`.
+  ```
   - `metric` &ndash; Metric to calculate vector distances.  
   Possible values: `COSINE` (default), `EUCLIDEAN`, `DOT`.
   - `M` &ndash; Maximum number of connections per node. Higher values improve graph quality (recall) at the cost of memory and build time. Default: 16.
   - `efConstruction` &ndash; Build-time exploration factor. Higher values improve graph quality (recall) at the cost of build time. Default: 128.
   - `efSearch` &ndash; Query-time exploration factor. Higher values improve graph quality (recall) at the cost of query latency; can be overridden per query. Default: 64.
+  </TabItem>
+  <TabItem value="IVF" label="IVF">
+  ```
+    NList: Int,
+    NProbe: Int,
+    sampleBytes: Int
+  ```
+  - `NList` &ndash; Coarse centroids, and therefore inverted lists. `0` means derive from the corpus. Default: 0.
+  - `NProbe` &ndash; Lists probed per query. Default: 8.
+  - `SampleBytes` &ndash; Cap on the resident training sample. Default: 2^27.
+
+  :::note
+  IVF supports only the cosine metric.
+  :::
+  </TabItem>
+  <TabItem value="IVFPQ" label="IVFPQ">
+  ```
+    NList: Int,
+    NProbe: Int,
+    M: Int,
+    sampleBytes: Int
+  ```
+  - `NList` &ndash; Coarse centroids, and therefore inverted lists. `0` means derive from the corpus. Default: 0.
+  - `NProbe` &ndash; Lists probed per query. Default: 0.
+  - `m` &ndash; Subquantizers (and therefore bytes) per code. `0` derives it from the vector width. Default: 0.
+  - `SampleBytes` &ndash; Cap on the resident training sample. Default: 2^27.
+
+  :::note
+  IVFPQ supports only the cosine metric.
+  :::
+  </TabItem>
+  <TabItem value="SSG" label="SSG">
+  ```
+    metric: Enum,
+    R: Int,
+    angle: Int,
+    pool: Int
+  ```
+  - `metric` &ndash; Metric to calculate vector distances.  
+  Possible values: `COSINE` (default), `EUCLIDEAN`, `DOT`.
+  - `R` &ndash; Maximum edges kept per node. Default: 50.
+  - `angle` &ndash; Minimum angle between two kept edges, in degrees. Default: 60.
+  - `lSearch` &ndash; Candidate-list size while searching. Default: 100.
+  - `pool` &ndash; Candidate pool size during search. Default: 100.
+  </TabItem>
+</Tabs>
+
+### Syntax {/* #vector-syntax */}
+
+<Tabs groupId="defra">
+  <TabItem value="cli" label="CLI" default>
+    You can create an index with the CLI command [`defradb client index new`](/references/cli/defradb_client_index_new.md). The collection must already exist.
+
+    ```shell title='Create index on field "title" of collection "Book"'
+    defradb client index new
+      --collection <collName> --fields <fieldNames>
+      [--unique --name <indexName>]
+    ```
+
+    - `--collection` &ndash; Collection name.
+    - `--fields` &ndash; A comma-separated list of collection field names, optionally with the sorting direction (default to `ASC`), for example `title:ASC,plot:DESC`.
+    - `--unique` (optional) &ndash; Whether to enforce uniqueness.
+    - `--name` (optional) &ndash; Index name.
+
+  </TabItem>
+  <TabItem value="http" label="HTTP API">
+    You can create a vector index by submitting a `POST` request to the HTTP endpoint [`/collections/<name>/indexes`](/defradb/references/http/api/new-index/). The collection must already exist.
+
+    The body takes a JSON object of the form:
+
+    ```json
+    {
+      "Fields": [
+        {
+          "Name": String  // Required
+        }
+      ],
+      "Name": String,
+    }
+    ```
+
+    - `Fields` &ndash; List of collection fields to index.
+      - `Name` &ndash; Field name.
+    - `Name` (optional) &ndash; Index name.
+  </TabItem>
+  <TabItem value="graphql" label="GraphQL">
+    You can create a vector index on a field when creating a collection using the `@index` directive.
+
+   ```graphql title="Syntax &ndash; Vector @index directive" test-skip
+    @index(vector: {
+      dimensions: Int!,
+      name: String,
+      alg: Enum,
+      maintenance: Enum,
+      diskann: Object,
+      hnsw: Object,
+      ifv: Object,
+      ifvpq: Object,
+      ssg: Object
+    })
+    ```
+    - `dimensions` &ndash; Number of vector entries.
+    - `name` &ndash; Index name.  
+    Default: concatenation of _collection name, field name_.
+    - `alg` &ndash; Algorithm backing the vector index.  
+    Possible values: `hnsw` (default).
+    - `maintenance` &ndash; When to apply index changes: `SYNC` (default) applies changes during the documents write transaction; `DEFERRED` records changes in a pending list and delegates the index writing to a later background operation (index searches write the pending list, so committed writes are searchable right away).
+    - `diskann` &ndash; Configuration map for algorithm DiskANN (see [Algorithms](#vector-algorithms)).
+    - `hnsw` &ndash; Configuration map for algorithm HNSW (see [Algorithms](#vector-algorithms)).
+    - `ivf` &ndash; Configuration map for algorithm IVF (see [Algorithms](#vector-algorithms)).
+    - `ivfpq` &ndash; Configuration map for algorithm IVFPQ (see [Algorithms](#vector-algorithms)).
+    - `ssg` &ndash; Configuration map for algorithm SSG (see [Algorithms](#vector-algorithms)).
+  </TabItem>
+</Tabs>
 
 ### Examples {/* #vector-examples */}
 
