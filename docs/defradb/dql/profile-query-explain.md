@@ -118,7 +118,7 @@ A query's plan shows you the operations that the database performs (or _would_ p
 
 ## Bare operators list (`@explain(type: debug)`) {/* #explain-debug */}
 
-With the `@explain(type: debug)` directive, the query is **not** executed, and the list of operators that the database would use to execute it is returned as. The operators are returned as nested objects, with each operator name as key of each object.
+With the `@explain(type: debug)` directive, the query is **not** executed, and the list of operators that the database would use to execute it is returned. The operators are returned as nested objects, with each operator name as key of each object.
 
 Operators in the explain result are nested such that the outer-most operator is executed last, while the inner-most operator is the query's entrypoint. In the example below, `scanNode` is the first operation the database executes, whereas `selectTopNode` is the last one. The nesting reflects the order in which operators are run.
 
